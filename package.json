@@ -1,0 +1,13 @@
+{
+  "name": "sri-recrutamento-integrado",
+  "version": "1.0.0",
+  "description": "SRI - Sistema de Recrutamento Integrado: gestão de vagas e candidaturas em Node.js puro",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": { "node": ">=16" },
+  "keywords": ["nodejs", "recrutamento", "angola", "api", "http"],
+  "license": "UNLICENSED",
+  "private": true
+}

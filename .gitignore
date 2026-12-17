@@ -1,0 +1,15 @@
+# Dependências e logs
+node_modules/
+npm-debug.log*
+
+# Sessões activas (dados sensíveis gerados em execução)
+data/tokens.json
+
+# Ficheiros do sistema / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Variáveis de ambiente
+.env

@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel Administrativo — SRI</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <span class="mark">SRI</span>
+      <div class="brand-text">
+        <div class="line1">Sistema de Recrutamento Integrado</div>
+        <div class="line2">Painel Administrativo</div>
+      </div>
+    </div>
+    <div class="user-info">
+      <span id="nome-utilizador"></span>
+      <button onclick="terminarSessao()">Sair</button>
+    </div>
+  </div>
+
+  <div class="shell">
+    <div class="nav-tabs">
+      <button id="tab-vagas" class="active" onclick="mostrarSeccao('vagas')">Vagas</button>
+      <button id="tab-candidaturas" onclick="mostrarSeccao('candidaturas')">Candidaturas</button>
+    </div>
+
+    <div id="msg-area"></div>
+
+    <section id="sec-vagas">
+      <div class="section-head">
+        <div><span class="eyebrow">Gestão de concursos</span><h2>Vagas</h2></div>
+        <button class="btn secondary" onclick="abrirModalVaga()">+ Nova vaga</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Título</th><th>Categoria</th><th>Prazo</th><th>Estado</th><th></th></tr></thead>
+          <tbody id="corpo-vagas"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="sec-candidaturas" class="hidden">
+      <div class="section-head">
+        <div><span class="eyebrow">Acompanhamento</span><h2>Candidaturas recebidas</h2></div>
+        <select id="filtro-vaga" class="estado-select" onchange="carregarCandidaturas()">
+          <option value="">Todas as vagas</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Candidato</th><th>Email</th><th>Vaga</th><th>Submetida em</th><th>Estado</th></tr></thead>
+          <tbody id="corpo-candidaturas"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <p class="footnote">SRI — Sistema de Recrutamento Integrado</p>
+  </div>
+
+  <div id="modal-vaga" class="modal-backdrop hidden">
+    <div class="modal">
+      <h2 id="modal-titulo">Nova vaga</h2>
+      <form id="form-vaga" onsubmit="return guardarVaga(event)">
+        <input type="hidden" id="vaga-id">
+        <div class="field">
+          <label for="vaga-titulo">Título</label>
+          <input type="text" id="vaga-titulo" required>
+        </div>
+        <div class="field">
+          <label for="vaga-categoria">Categoria</label>
+          <input type="text" id="vaga-categoria" placeholder="Ex: Administração Pública">
+        </div>
+        <div class="field">
+          <label for="vaga-descricao">Descrição</label>
+          <textarea id="vaga-descricao" required></textarea>
+        </div>
+        <div class="field">
+          <label for="vaga-requisitos">Requisitos</label>
+          <textarea id="vaga-requisitos"></textarea>
+        </div>
+        <div class="field">
+          <label for="vaga-prazo">Prazo de candidatura</label>
+          <input type="date" id="vaga-prazo" required>
+        </div>
+        <div class="actions-row">
+          <button type="submit" class="btn">Guardar</button>
+          <button type="button" class="btn secondary" onclick="fecharModalVaga()">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+<script src="/js/api.js"></script>
+<script>
+if (!API.temToken() || localStorage.getItem('sri_role') !== 'admin') {
+  window.location.href = '/index.html';
+}
+document.getElementById('nome-utilizador').textContent = localStorage.getItem('sri_nome') || '';
+
+function mostrarMsg(tipo, texto) {
+  document.getElementById('msg-area').innerHTML = `<div class="msg ${tipo}">${escapeHtml(texto)}</div>`;
+  setTimeout(() => { document.getElementById('msg-area').innerHTML = ''; }, 4000);
+}
+
+function mostrarSeccao(sec) {
+  document.getElementById('tab-vagas').classList.toggle('active', sec === 'vagas');
+  document.getElementById('tab-candidaturas').classList.toggle('active', sec === 'candidaturas');
+  document.getElementById('sec-vagas').classList.toggle('hidden', sec !== 'vagas');
+  document.getElementById('sec-candidaturas').classList.toggle('hidden', sec !== 'candidaturas');
+  if (sec === 'candidaturas') carregarCandidaturas();
+}
+
+let vagasCache = [];
+
+async function carregarVagas() {
+  try {
+    vagasCache = await API.listarVagas();
+    const corpo = document.getElementById('corpo-vagas');
+    if (vagasCache.length === 0) {
+      corpo.innerHTML = '<tr><td colspan="5" class="empty">Nenhuma vaga criada ainda.</td></tr>';
+    } else {
+      corpo.innerHTML = vagasCache.map(v => `
+        <tr>
+          <td>${escapeHtml(v.titulo)}</td>
+          <td>${escapeHtml(v.categoria)}</td>
+          <td>${formatarData(v.prazo)}</td>
+          <td><span class="badge aberta">${escapeHtml(v.estado)}</span></td>
+          <td>
+            <button class="btn small secondary" onclick="editarVaga(${v.id})">Editar</button>
+            <button class="btn small danger" onclick="eliminarVaga(${v.id})">Eliminar</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+    const filtro = document.getElementById('filtro-vaga');
+    filtro.innerHTML = '<option value="">Todas as vagas</option>' +
+      vagasCache.map(v => `<option value="${v.id}">${escapeHtml(v.titulo)}</option>`).join('');
+  } catch (e) {
+    mostrarMsg('error', e.message);
+  }
+}
+
+function abrirModalVaga() {
+  document.getElementById('modal-titulo').textContent = 'Nova vaga';
+  document.getElementById('form-vaga').reset();
+  document.getElementById('vaga-id').value = '';
+  document.getElementById('modal-vaga').classList.remove('hidden');
+}
+
+function editarVaga(id) {
+  const v = vagasCache.find(x => x.id === id);
+  if (!v) return;
+  document.getElementById('modal-titulo').textContent = 'Editar vaga';
+  document.getElementById('vaga-id').value = v.id;
+  document.getElementById('vaga-titulo').value = v.titulo;
+  document.getElementById('vaga-categoria').value = v.categoria;
+  document.getElementById('vaga-descricao').value = v.descricao;
+  document.getElementById('vaga-requisitos').value = v.requisitos;
+  document.getElementById('vaga-prazo').value = v.prazo;
+  document.getElementById('modal-vaga').classList.remove('hidden');
+}
+
+function fecharModalVaga() {
+  document.getElementById('modal-vaga').classList.add('hidden');
+}
+
+async function guardarVaga(ev) {
+  ev.preventDefault();
+  const id = document.getElementById('vaga-id').value;
+  const dados = {
+    titulo: document.getElementById('vaga-titulo').value.trim(),
+    categoria: document.getElementById('vaga-categoria').value.trim() || 'Geral',
+    descricao: document.getElementById('vaga-descricao').value.trim(),
+    requisitos: document.getElementById('vaga-requisitos').value.trim(),
+    prazo: document.getElementById('vaga-prazo').value,
+  };
+  try {
+    if (id) {
+      await API.editarVaga(id, dados);
+      mostrarMsg('success', 'Vaga actualizada.');
+    } else {
+      await API.criarVaga(dados);
+      mostrarMsg('success', 'Vaga criada.');
+    }
+    fecharModalVaga();
+    carregarVagas();
+  } catch (e) {
+    mostrarMsg('error', e.message);
+  }
+  return false;
+}
+
+async function eliminarVaga(id) {
+  if (!confirm('Eliminar esta vaga? Esta acção não pode ser desfeita.')) return;
+  try {
+    await API.eliminarVaga(id);
+    mostrarMsg('success', 'Vaga eliminada.');
+    carregarVagas();
+  } catch (e) {
+    mostrarMsg('error', e.message);
+  }
+}
+
+async function carregarCandidaturas() {
+  try {
+    const vagaId = document.getElementById('filtro-vaga').value;
+    const lista = await API.todasCandidaturas(vagaId);
+    const corpo = document.getElementById('corpo-candidaturas');
+    if (lista.length === 0) {
+      corpo.innerHTML = '<tr><td colspan="5" class="empty">Nenhuma candidatura recebida.</td></tr>';
+      return;
+    }
+    corpo.innerHTML = lista.map(c => `
+      <tr>
+        <td>${escapeHtml(c.candidatoNome)}</td>
+        <td>${escapeHtml(c.candidatoEmail)}</td>
+        <td>${escapeHtml(c.vagaTitulo)}</td>
+        <td>${formatarData(c.submetidoEm)}</td>
+        <td>
+          <select class="estado-select" onchange="mudarEstado(${c.id}, this.value)">
+            <option value="Em análise" ${c.estado === 'Em análise' ? 'selected' : ''}>Em análise</option>
+            <option value="Aprovado" ${c.estado === 'Aprovado' ? 'selected' : ''}>Aprovado</option>
+            <option value="Rejeitado" ${c.estado === 'Rejeitado' ? 'selected' : ''}>Rejeitado</option>
+          </select>
+        </td>
+      </tr>
+    `).join('');
+  } catch (e) {
+    mostrarMsg('error', e.message);
+  }
+}
+
+async function mudarEstado(id, estado) {
+  try {
+    await API.mudarEstado(id, estado);
+    mostrarMsg('success', 'Estado da candidatura actualizado.');
+  } catch (e) {
+    mostrarMsg('error', e.message);
+    carregarCandidaturas();
+  }
+}
+
+function terminarSessao() {
+  API.logout().finally(() => {
+    API.clearToken();
+    window.location.href = '/index.html';
+  });
+}
+
+carregarVagas();
+</script>
+</body>
+</html>

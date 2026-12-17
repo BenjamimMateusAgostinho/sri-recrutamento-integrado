@@ -1,0 +1,20 @@
+[
+  {
+    "id": 1,
+    "nome": "Administrador SRI",
+    "email": "admin@sri.ao",
+    "salt": "267be9558ba29266ad635044c74ff1f0",
+    "hash": "cef236dbaec5e0b4ad7a336b8c4275327b99e0313558b8dc93ef8bacd703cb89dbc61bc6b00451fa7f9a251e983b3f0604c436b9bee05273622e4192ea25e971",
+    "role": "admin",
+    "criadoEm": "2026-09-01T10:29:35.827Z"
+  },
+  {
+    "id": 2,
+    "nome": "Benjamim Mateus Agostinho",
+    "email": "candidato@exemplo.ao",
+    "salt": "24a9dca7022253efae204c470979b1c6",
+    "hash": "5786b14a7c31674c42f7271b8abb49428e152b118254bd48d380a86d68367b388ede9b279e27a03c700766294906506e8887a2752862cb83baccd3aa9eac2fbb",
+    "role": "candidato",
+    "criadoEm": "2026-09-01T10:29:35.839Z"
+  }
+]

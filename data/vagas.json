@@ -1,0 +1,22 @@
+[
+  {
+    "id": 1,
+    "titulo": "Técnico Médio de 3ª Classe - Administração do Território",
+    "descricao": "Vaga para técnico médio no Governo Provincial, área administrativa.",
+    "requisitos": "12ª classe concluída, disponibilidade imediata.",
+    "categoria": "Administração Pública",
+    "prazo": "2026-09-30",
+    "estado": "Aberta",
+    "criadoEm": "2026-09-01T10:29:35.839Z"
+  },
+  {
+    "id": 2,
+    "titulo": "Técnico Superior - Ministério da Educação",
+    "descricao": "Vaga para técnico superior de 2ª classe na área pedagógica.",
+    "requisitos": "Licenciatura em Ciências da Educação ou afim.",
+    "categoria": "Educação",
+    "prazo": "2026-10-15",
+    "estado": "Aberta",
+    "criadoEm": "2026-09-01T10:29:35.839Z"
+  }
+]
